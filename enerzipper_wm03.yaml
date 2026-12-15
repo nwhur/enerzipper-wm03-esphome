@@ -1,0 +1,176 @@
+esphome:
+  name: enerzipper-wm03
+  friendly_name: "Enerzipper Power Meter"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # Keep stock WM03 eFuse flash encryption (FLASH_CRYPT_CNT=1, DEVELOPMENT)
+      # Enables wireless OTA updates and preserves 100% stock firmware restore capability.
+      CONFIG_SECURE_FLASH_ENC_ENABLED: y
+      CONFIG_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT: y
+      CONFIG_PARTITION_TABLE_OFFSET: "0xB000"
+
+logger:
+  level: INFO
+  baud_rate: 115200
+
+api:
+  reboot_timeout: 15min
+
+ota:
+  - platform: esphome
+
+web_server:
+  port: 80
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  reboot_timeout: 5min
+
+# WM03 front status LED (LED301 = GPIO18)
+status_led:
+  pin: GPIO18
+
+# Mainboard (Teridian 71M6511-IGT) Modbus RTU over UART2
+uart:
+  id: uart_meter
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 38400
+
+modbus:
+  id: modbus_meter
+  uart_id: uart_meter
+
+modbus_controller:
+  - id: enerzipper_meter
+    address: 0x01
+    modbus_id: modbus_meter
+    update_interval: 5s
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_frequency
+    name: "Frequency"
+    register_type: read
+    address: 0x0008
+    value_type: FP32_R
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement
+    accuracy_decimals: 2
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_voltage
+    name: "Voltage"
+    register_type: read
+    address: 0x000A
+    value_type: FP32_R
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_current
+    name: "Current"
+    register_type: read
+    address: 0x0012
+    value_type: FP32_R
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 3
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_power
+    name: "Active Power"
+    register_type: read
+    address: 0x0014
+    value_type: FP32_R
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 1
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_reactive_power
+    name: "Reactive Power"
+    register_type: read
+    address: 0x0016
+    value_type: FP32_R
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+    accuracy_decimals: 1
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_apparent_power
+    name: "Apparent Power"
+    register_type: read
+    address: 0x0018
+    value_type: FP32_R
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+    accuracy_decimals: 1
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_power_factor
+    name: "Power Factor"
+    register_type: read
+    address: 0x001A
+    value_type: FP32_R
+    unit_of_measurement: "%"
+    device_class: power_factor
+    state_class: measurement
+    accuracy_decimals: 1
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_energy_total
+    name: "Total Energy"
+    register_type: read
+    address: 0x001C
+    value_type: U_DWORD_R
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: modbus_controller
+    modbus_controller_id: enerzipper_meter
+    id: meter_energy_reverse
+    name: "Reverse Energy"
+    register_type: read
+    address: 0x001E
+    value_type: U_DWORD_R
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: wifi_signal
+    id: meter_wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+
+button:
+  - platform: restart
+    id: meter_restart
+    name: "Restart"

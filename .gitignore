@@ -1,0 +1,14 @@
+# ESPHome build artifacts
+.esphome/
+
+# Personal credentials
+secrets.yaml
+
+# Stock firmware backups and raw dumps (never commit!)
+*.bin
+backup/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
